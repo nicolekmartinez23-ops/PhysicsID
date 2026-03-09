@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysicsID — Identify Quantities, Units & Symbols</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #13162b;
+    --surface2: #1a1e38;
+    --border: #252a4a;
+    --accent: #4af0c4;
+    --accent2: #f0c44a;
+    --accent3: #f04a7a;
+    --accent4: #a04af0;
+    --text: #e8eaf6;
+    --muted: #7a82b0;
+    --correct: #4af0c4;
+    --wrong: #f04a7a;
+    --pending: #f0c44a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(74,240,196,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(74,240,196,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(13,15,26,0.94);
+    backdrop-filter: blur(14px);
+    z-index: 100;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+
+  .score-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: flex;
+    gap: 18px;
+  }
+  .score-display .val { color: var(--accent); font-weight: 700; }
+
+  /* ── TOPIC TRACKERS ── */
+  .tracker-section { margin: 28px 0 20px; }
+
+  .tracker-heading {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .tracker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 640px) { .tracker-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .tracker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .tracker-card.active-topic { border-color: var(--tc, var(--accent)); }
+  .tracker-card:hover { transform: translateY(-2px); border-color: var(--tc, var(--accent)); }
+
+  .tc-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .tc-stats { display: flex; align-items: baseline; gap: 6px; }
+
+  .tc-correct {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--tc, var(--accent));
+  }
+
+  .tc-total {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .tc-bar-wrap {
+    margin-top: 8px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .tc-bar {
+    height: 100%;
+    background: var(--tc, var(--accent));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .tc-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.64rem;
+    color: var(--muted);
+    margin-top: 5px;
+    text-align: right;
+  }
+
+  /* ── MODE SWITCHER ── */
+  .mode-switcher {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    width: fit-content;
+  }
+
+  .mode-btn {
+    padding: 9px 20px;
+    border-radius: 7px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .mode-btn.active { background: var(--accent); color: var(--bg); }
+  .mode-btn .mode-icon { font-size: 1rem; }
+
+  /* ── TOPIC FILTER TABS ── */
+  .topics {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .topic-btn {
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .topic-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .topic-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  /* ── INSTRUCTIONS ── */
+  .instructions {
+    background: rgba(74,240,196,0.05);
+    border: 1px solid rgba(74,240,196,0.15);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 0.86rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .instructions strong { color: var(--accent); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    background: var(--surface);
+    border-radius: 40px;
+    height: 4px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent4));
+    border-radius: 40px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── REFERENCE TABLE ── */
+  .ref-toggle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    margin-bottom: 12px;
+    text-decoration: underline;
+  }
+
+  .ref-table { display: none; overflow-x: auto; margin-bottom: 20px; }
+  .ref-table.open { display: block; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th {
+    text-align: left; padding: 10px 14px;
+    font-family: 'Space Mono', monospace; font-size: 0.68rem;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid rgba(37,42,74,0.5); color: var(--text); }
+  tr:hover td { background: rgba(74,240,196,0.03); }
+  .sym { font-family: 'Space Mono', monospace; color: var(--accent2); }
+  .unit { font-family: 'Space Mono', monospace; color: var(--accent); }
+
+  /* ── PROBLEM CARD ── */
+  .problem-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .problem-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent4));
+  }
+
+  .problem-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+
+  .topic-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    background: rgba(74,240,196,0.1);
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+
+  .difficulty { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); }
+
+  .problem-text {
+    font-size: 1.03rem;
+    line-height: 1.75;
+    color: var(--text);
+    margin-bottom: 26px;
+    border-left: 3px solid var(--border);
+    padding-left: 18px;
+  }
+
+  .identify-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── SELECT-ALL MODE ── */
+  .quantities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 11px;
+  }
+
+  .qty-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .qty-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .qty-item.selected { border-color: var(--pending); background: rgba(240,196,74,0.08); }
+  .qty-item.correct  { border-color: var(--correct); background: rgba(74,240,196,0.08); }
+  .qty-item.wrong    { border-color: var(--wrong);   background: rgba(240,74,122,0.08); }
+  .qty-item.missed   { border-color: var(--accent4); background: rgba(160,74,240,0.08); }
+
+  .qty-name { font-size: 0.92rem; font-weight: 700; margin-bottom: 5px; }
+
+  .qty-details {
+    display: flex; gap: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; color: var(--muted);
+  }
+  .qty-details span { display: flex; flex-direction: column; gap: 2px; }
+  .qty-details .label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 1px; }
+  .qty-details .value { color: var(--text); }
+  .qty-status { position: absolute; top: 11px; right: 11px; font-size: 0.95rem; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+  .legend-dot  { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── QUIZ MODE ── */
+  .quiz-area { display: none; }
+  .quiz-area.active { display: block; }
+  .select-area.hidden { display: none; }
+
+  .quiz-prompt {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 16px;
+  }
+
+  .quiz-progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .quiz-question {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.55;
+  }
+
+  .quiz-question .qty-highlight {
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .quiz-hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+
+  .quiz-input-wrap { display: flex; gap: 10px; align-items: center; }
+
+  .quiz-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.95rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .quiz-input:focus { border-color: var(--accent); }
+  .quiz-input.correct-input { border-color: var(--correct); background: rgba(74,240,196,0.06); }
+  .quiz-input.wrong-input   { border-color: var(--wrong);   background: rgba(240,74,122,0.06); }
+
+  .btn-submit-quiz {
+    padding: 11px 20px;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .btn-submit-quiz:hover { background: #6affdb; }
+  .btn-submit-quiz:disabled { opacity: 0.4; cursor: default; }
+
+  .quiz-result-inline {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    min-height: 1.4em;
+  }
+  .quiz-result-inline.ok  { color: var(--correct); }
+  .quiz-result-inline.err { color: var(--wrong); }
+
+  .quiz-next-btn {
+    margin-top: 14px;
+    padding: 10px 22px;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+    display: none;
+  }
+  .quiz-next-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .quiz-next-btn.show { display: inline-block; }
+
+  .quiz-summary {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 24px;
+    text-align: center;
+    animation: slideUp 0.3s ease;
+  }
+  .quiz-summary.show { display: block; }
+  .quiz-summary-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; }
+  .quiz-summary-score { font-family: 'Space Mono', monospace; font-size: 2.2rem; color: var(--accent); margin-bottom: 10px; }
+  .quiz-summary-sub   { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+
+  /* ── ACTIONS ── */
+  .actions { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+
+  .btn {
+    padding: 11px 22px; border-radius: 8px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem;
+    cursor: pointer; transition: all 0.2s; border: none;
+  }
+  .btn-primary  { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { background: #6affdb; transform: translateY(-1px); }
+  .btn-secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+  .btn-next { background: var(--surface2); color: var(--text); border: 1px solid var(--border); margin-left: auto; }
+  .btn-next:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── FEEDBACK PANEL ── */
+  .feedback { display: none; margin-top: 22px; background: var(--surface2); border-radius: 12px; padding: 18px 22px; border: 1px solid var(--border); }
+  .feedback.show { display: block; animation: slideUp 0.3s ease; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-header { font-weight: 800; font-size: 0.97rem; margin-bottom: 10px; }
+  .feedback-header.success { color: var(--correct); }
+  .feedback-header.partial { color: var(--pending); }
+  .feedback-header.fail    { color: var(--wrong); }
+  .feedback-row { font-size: 0.84rem; line-height: 1.7; color: var(--muted); }
+  .feedback-row strong { color: var(--text); }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: 56px; padding: 28px 0;
+    border-top: 1px solid var(--border);
+    text-align: center; font-size: 0.75rem;
+    color: var(--muted); font-family: 'Space Mono', monospace;
+  }
+
+  @media (max-width: 600px) {
+    .problem-card { padding: 18px; }
+    .quantities-grid { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+    .btn-next { margin-left: 0; }
+    .mode-switcher { width: 100%; }
+    .mode-btn { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">Physics<span>ID</span></div>
+      <div class="score-display">
+        <div>SCORE <span class="val" id="scoreVal">0</span></div>
+        <div>STREAK <span class="val" id="streakVal">0</span></div>
+        <div>PROBLEMS <span class="val" id="problemCount">0</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="container" style="padding-top: 28px; padding-bottom: 40px;">
+
+  <!-- ── TOPIC TRACKERS ── -->
+  <div class="tracker-section">
+    <div class="tracker-heading">▸ Topic Progress Tracker</div>
+    <div class="tracker-grid" id="trackerGrid"></div>
+  </div>
+
+  <!-- ── MODE SWITCHER ── -->
+  <div style="margin-bottom:16px;">
+    <div style="font-size:0.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">▸ Practice Mode</div>
+    <div class="mode-switcher">
+      <button class="mode-btn active" data-mode="select" onclick="switchMode('select')">
+        <span class="mode-icon">🔲</span> Select All Quantities
+      </button>
+      <button class="mode-btn" data-mode="quiz" onclick="switchMode('quiz')">
+        <span class="mode-icon">✏️</span> Quiz Me
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TOPIC FILTER TABS ── -->
+  <div class="topics" id="topicTabs">
+    <button class="topic-btn active" data-topic="all">All Topics</button>
+    <button class="topic-btn" data-topic="kinematics">Kinematics</button>
+    <button class="topic-btn" data-topic="dynamics">Dynamics</button>
+    <button class="topic-btn" data-topic="circular">Circular Motion</button>
+    <button class="topic-btn" data-topic="energy">Energy</button>
+  </div>
+
+  <!-- ── PROGRESS BAR ── -->
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+
+  <!-- ── INSTRUCTIONS ── -->
+  <div class="instructions" id="instructionsBox">
+    <strong>Select All Mode:</strong> Read the problem and click <strong>every quantity card</strong> that appears in it. Hit <strong>Check Answer</strong> when done.
+  </div>
+
+  <!-- Reference toggle -->
+  <button class="ref-toggle" onclick="toggleRef()">📋 Show / Hide Quick Reference Table</button>
+  <div class="ref-table" id="refTable">
+    <table>
+      <thead><tr><th>Quantity</th><th>Symbol</th><th>SI Unit</th><th>Topic</th></tr></thead>
+      <tbody id="refBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ── PROBLEM CARD ── -->
+  <div class="problem-card" id="problemCard">
+    <div class="problem-meta">
+      <span class="topic-tag" id="problemTopic">—</span>
+      <span class="difficulty" id="problemDiff">—</span>
+    </div>
+    <p class="problem-text" id="problemText">Loading problem…</p>
+
+    <!-- SELECT-ALL AREA -->
+    <div class="select-area" id="selectArea">
+      <div class="identify-title">▸ Select all quantities mentioned in this problem</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--pending)"></div>Selected</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--correct)"></div>Correct</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--wrong)"></div>Wrong pick</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div>Missed</div>
+      </div>
+      <div class="quantities-grid" id="quantitiesGrid"></div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="checkAnswer()" id="checkBtn">Check Answer</button>
+        <button class="btn btn-secondary" onclick="clearSelections()">Clear</button>
+        <button class="btn btn-next" onclick="nextProblem()">Next Problem →</button>
+      </div>
+      <div class="feedback" id="feedbackPanel">
+        <div class="feedback-header" id="feedbackHeader"></div>
+        <div class="feedback-row" id="feedbackBody"></div>
+      </div>
+    </div>
+
+    <!-- QUIZ AREA -->
+    <div class="quiz-area" id="quizArea">
+      <div class="identify-title">▸ Answer each question about this problem</div>
+
+      <div class="quiz-prompt" id="quizPrompt">
+        <div class="quiz-progress-label" id="quizProgressLabel">Question 1 of ?</div>
+        <div class="quiz-question" id="quizQuestion"></div>
+        <div class="quiz-hint" id="quizHint"></div>
+        <div class="quiz-input-wrap">
+          <input class="quiz-input" id="quizInput" type="text" placeholder="Type your answer…" autocomplete="off" />
+          <button class="btn-submit-quiz" id="quizSubmitBtn" onclick="submitQuizAnswer()">Submit</button>
+        </div>
+        <div class="quiz-result-inline" id="quizResultInline"></div>
+        <button class="quiz-next-btn" id="quizNextBtn" onclick="nextQuizQuestion()">Next Question →</button>
+      </div>
+
+      <div class="quiz-summary" id="quizSummary">
+        <div class="quiz-summary-title" id="quizSummaryTitle"></div>
+        <div class="quiz-summary-score" id="quizSummaryScore"></div>
+        <div class="quiz-summary-sub" id="quizSummarySub"></div>
+        <button class="btn btn-next" style="margin:0 auto;display:block;" onclick="nextProblem()">Next Problem →</button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<footer>
+  <div class="container">PhysicsID — High School Physics Practice · Quantities · Units · Symbols</div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════════
+
+const ALL_QUANTITIES = [
+  // KINEMATICS
+  { id: 'disp',     name: 'Displacement',        symbol: 'd or Δx',   unit: 'm',    topic: 'kinematics' },
+  { id: 'dist',     name: 'Distance',             symbol: 'd',         unit: 'm',    topic: 'kinematics' },
+  { id: 'vel',      name: 'Velocity',             symbol: 'v',         unit: 'm/s',  topic: 'kinematics' },
+  { id: 'speed',    name: 'Speed',                symbol: 'v',         unit: 'm/s',  topic: 'kinematics' },
+  { id: 'acc',      name: 'Acceleration',         symbol: 'a',         unit: 'm/s²', topic: 'kinematics' },
+  { id: 'time',     name: 'Time',                 symbol: 't',         unit: 's',    topic: 'kinematics' },
+  { id: 'vi',       name: 'Initial velocity',     symbol: 'v₀ or vᵢ',  unit: 'm/s',  topic: 'kinematics' },
+  { id: 'vf',       name: 'Final velocity',       symbol: 'vf',        unit: 'm/s',  topic: 'kinematics' },
+  // DYNAMICS
+  { id: 'force',    name: 'Force',                symbol: 'F',         unit: 'N',    topic: 'dynamics' },
+  { id: 'mass',     name: 'Mass',                 symbol: 'm',         unit: 'kg',   topic: 'dynamics' },
+  { id: 'weight',   name: 'Weight',               symbol: 'W or Fg',   unit: 'N',    topic: 'dynamics' },
+  { id: 'normal',   name: 'Normal force',         symbol: 'N or FN',   unit: 'N',    topic: 'dynamics' },
+  { id: 'friction', name: 'Friction force',       symbol: 'f or Ff',   unit: 'N',    topic: 'dynamics' },
+  { id: 'gravity',  name: 'Gravitational accel.', symbol: 'g',         unit: 'm/s²', topic: 'dynamics' },
+  { id: 'tension',  name: 'Tension',              symbol: 'T',         unit: 'N',    topic: 'dynamics' },
+  // CIRCULAR MOTION
+  { id: 'radius',   name: 'Radius',               symbol: 'r',         unit: 'm',    topic: 'circular' },
+  { id: 'vtan',     name: 'Tangential speed',     symbol: 'v',         unit: 'm/s',  topic: 'circular' },
+  { id: 'acp',      name: 'Centripetal accel.',   symbol: 'acp',       unit: 'm/s²', topic: 'circular' },
+  { id: 'fcp',      name: 'Centripetal force',    symbol: 'Fcp',       unit: 'N',    topic: 'circular' },
+  // ENERGY
+  { id: 'ke',       name: 'Kinetic energy',       symbol: 'KE or Ek',  unit: 'J',    topic: 'energy' },
+  { id: 'pe',       name: 'Gravitational PE',     symbol: 'PE or Ep',  unit: 'J',    topic: 'energy' },
+  { id: 'work',     name: 'Work',                 symbol: 'W',         unit: 'J',    topic: 'energy' },
+  { id: 'power',    name: 'Power',                symbol: 'P',         unit: 'W',    topic: 'energy' },
+  { id: 'height',   name: 'Height',               symbol: 'h',         unit: 'm',    topic: 'energy' },
+  { id: 'spring_k', name: 'Spring constant',      symbol: 'k',         unit: 'N/m',  topic: 'energy' },
+  { id: 'spring_x', name: 'Spring compression',   symbol: 'x',         unit: 'm',    topic: 'energy' },
+  { id: 'epe',      name: 'Elastic PE',           symbol: 'EPE',       unit: 'J',    topic: 'energy' },
+];
+
+const PROBLEMS = [
+  // ── KINEMATICS ──
+  {
+    topic: 'kinematics', difficulty: '★☆☆ Beginner',
+    text: `A car starts from rest and reaches a final velocity of 28 m/s after accelerating for 8 seconds. Calculate the car's acceleration and the total distance it traveled during this time.`,
+    answer: ['vi', 'vf', 'acc', 'time', 'dist']
+  },
+  {
+    topic: 'kinematics', difficulty: '★★☆ Intermediate',
+    text: `A ball is thrown horizontally from a cliff. Its initial horizontal velocity is 15 m/s. The ball hits the ground 3.2 seconds later. Find the horizontal distance it traveled and its vertical velocity just before impact (use g = 9.8 m/s²).`,
+    answer: ['vi', 'time', 'disp', 'vf', 'gravity', 'acc']
+  },
+  {
+    topic: 'kinematics', difficulty: '★★★ Advanced',
+    text: `A subway train decelerates uniformly from 22 m/s to rest. It covers a displacement of 110 m while braking. Determine the magnitude of the train's acceleration and the time it takes to stop.`,
+    answer: ['vi', 'vf', 'disp', 'acc', 'time']
+  },
+  {
+    topic: 'kinematics', difficulty: '★☆☆ Beginner',
+    text: `A sprinter runs 100 m in 10.4 seconds. What is the sprinter's average speed during the race?`,
+    answer: ['dist', 'time', 'speed']
+  },
+  {
+    topic: 'kinematics', difficulty: '★★☆ Intermediate',
+    text: `A rocket accelerates upward from rest at 25 m/s² for 4 seconds, then its engines cut out. What is the rocket's velocity at engine cutoff? How far has it traveled?`,
+    answer: ['vi', 'acc', 'time', 'vf', 'disp']
+  },
+  // ── DYNAMICS ──
+  {
+    topic: 'dynamics', difficulty: '★☆☆ Beginner',
+    text: `A 5 kg box sits on a frictionless surface. A horizontal force of 20 N is applied to it. Calculate the acceleration of the box.`,
+    answer: ['mass', 'force', 'acc']
+  },
+  {
+    topic: 'dynamics', difficulty: '★★☆ Intermediate',
+    text: `A 12 kg crate is pushed across a rough floor with an applied force of 60 N. A friction force of 18 N opposes the motion. The gravitational acceleration is 9.8 m/s². Find the net force and the resulting acceleration.`,
+    answer: ['mass', 'force', 'friction', 'normal', 'gravity', 'acc', 'weight']
+  },
+  {
+    topic: 'dynamics', difficulty: '★★★ Advanced',
+    text: `Two blocks are connected by a string over a frictionless pulley. Block A (3 kg) sits on a horizontal frictionless table, and block B (5 kg) hangs off the edge. Find the tension in the string and the acceleration of the system. Use g = 9.8 m/s².`,
+    answer: ['mass', 'tension', 'acc', 'weight', 'gravity']
+  },
+  {
+    topic: 'dynamics', difficulty: '★☆☆ Beginner',
+    text: `A person with a mass of 70 kg stands on a bathroom scale in an elevator at rest. What is the person's weight? Use g = 9.8 m/s².`,
+    answer: ['mass', 'weight', 'gravity', 'normal']
+  },
+  {
+    topic: 'dynamics', difficulty: '★★☆ Intermediate',
+    text: `A 2 kg book rests on a table. A friction force of 8 N prevents the book from sliding. What is the normal force acting on the book? Use g = 10 m/s².`,
+    answer: ['mass', 'friction', 'normal', 'weight', 'gravity']
+  },
+  // ── CIRCULAR MOTION ──
+  {
+    topic: 'circular', difficulty: '★☆☆ Beginner',
+    text: `A satellite orbits Earth in a circular path with a radius of 7000 km at a constant tangential speed of 7600 m/s. Calculate the centripetal acceleration acting on the satellite.`,
+    answer: ['radius', 'vtan', 'acp']
+  },
+  {
+    topic: 'circular', difficulty: '★★☆ Intermediate',
+    text: `A car of mass 1200 kg travels around a circular roundabout of radius 30 m at a constant speed of 12 m/s. Calculate the centripetal acceleration and the centripetal force required to keep the car on the circular path.`,
+    answer: ['mass', 'radius', 'vtan', 'acp', 'fcp']
+  },
+  {
+    topic: 'circular', difficulty: '★★★ Advanced',
+    text: `A coin is placed 0.08 m from the center of a spinning turntable. The coin moves at a tangential speed of 0.25 m/s. Find the centripetal acceleration and the centripetal force acting on it if the coin's mass is 0.005 kg.`,
+    answer: ['radius', 'vtan', 'acp', 'fcp', 'mass']
+  },
+  {
+    topic: 'circular', difficulty: '★★☆ Intermediate',
+    text: `A 0.3 kg ball on a string is swung in a horizontal circle of radius 0.5 m at a constant tangential speed of 4 m/s. Calculate the centripetal acceleration and the centripetal force needed to keep the ball on its circular path.`,
+    answer: ['mass', 'radius', 'vtan', 'acp', 'fcp']
+  },
+  // ── ENERGY ──
+  {
+    topic: 'energy', difficulty: '★☆☆ Beginner',
+    text: `A 3 kg ball rolls along a flat surface at 6 m/s. How much kinetic energy does it have?`,
+    answer: ['mass', 'speed', 'ke']
+  },
+  {
+    topic: 'energy', difficulty: '★★☆ Intermediate',
+    text: `A 60 kg student climbs a staircase, rising a vertical height of 4 m. How much gravitational potential energy do they gain? Use g = 9.8 m/s². If they climb in 8 seconds, what power do they develop?`,
+    answer: ['mass', 'height', 'gravity', 'pe', 'time', 'power', 'work']
+  },
+  {
+    topic: 'energy', difficulty: '★★★ Advanced',
+    text: `A 0.5 kg ball is dropped from a height of 10 m. Using conservation of energy, find the speed of the ball just before it hits the ground. Ignore air resistance. Use g = 10 m/s².`,
+    answer: ['mass', 'height', 'gravity', 'pe', 'ke', 'speed']
+  },
+  {
+    topic: 'energy', difficulty: '★★☆ Intermediate',
+    text: `A compressed spring has a spring constant of 400 N/m and is compressed by 0.05 m. Calculate the elastic potential energy stored in the spring. If released, a 0.1 kg block is launched. Find its speed using energy conservation.`,
+    answer: ['spring_k', 'spring_x', 'epe', 'mass', 'ke', 'speed']
+  },
+  {
+    topic: 'energy', difficulty: '★★★ Advanced',
+    text: `A worker pushes a 50 kg crate along a factory floor a distance of 8 m, applying a horizontal force of 150 N. A friction force of 80 N opposes the motion. Calculate the work done by the applied force, the work done by friction, and the net work done on the crate.`,
+    answer: ['mass', 'dist', 'force', 'friction', 'work']
+  },
+];
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+
+const TOPICS = ['kinematics', 'dynamics', 'circular', 'energy'];
+const TOPIC_COLORS = {
+  kinematics: '#4af0c4',
+  dynamics:   '#f0c44a',
+  circular:   '#a04af0',
+  energy:     '#f04a7a',
+};
+const TOPIC_LABELS = {
+  kinematics: 'Kinematics',
+  dynamics:   'Dynamics',
+  circular:   'Circular Motion',
+  energy:     'Energy',
+};
+
+let topicStats = {
+  kinematics: { correct: 0, total: 0 },
+  dynamics:   { correct: 0, total: 0 },
+  circular:   { correct: 0, total: 0 },
+  energy:     { correct: 0, total: 0 },
+};
+
+let currentTopic   = 'all';
+let currentMode    = 'select';
+let currentProblem = null;
+let selectedIds    = new Set();
+let answered       = false;
+let score          = 0;
+let streak         = 0;
+let problemCount   = 0;
+let usedProblems   = new Set();
+
+// Quiz state
+let quizQueue    = [];
+let quizIndex    = 0;
+let quizScore    = 0;
+let quizAnswered = false;
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+
+function init() {
+  buildTrackers();
+  buildRefTable();
+  setupTopicTabs();
+  loadProblem();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TRACKERS
+// ═══════════════════════════════════════════════════════════
+
+function buildTrackers() {
+  const grid = document.getElementById('trackerGrid');
+  grid.innerHTML = '';
+  TOPICS.forEach(t => {
+    const col  = TOPIC_COLORS[t];
+    const card = document.createElement('div');
+    card.className = 'tracker-card';
+    card.id = 'tracker-' + t;
+    card.style.setProperty('--tc', col);
+    card.dataset.topic = t;
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.topic-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.topic === t)
+      );
+      currentTopic = t;
+      usedProblems.clear();
+      updateAllTrackers();
+      loadProblem();
+    });
+    card.innerHTML = `
+      <div class="tc-label">${TOPIC_LABELS[t]}</div>
+      <div class="tc-stats">
+        <span class="tc-correct" id="tc-correct-${t}">0</span>
+        <span class="tc-total"   id="tc-total-${t}">/ 0</span>
+      </div>
+      <div class="tc-bar-wrap"><div class="tc-bar" id="tc-bar-${t}"></div></div>
+      <div class="tc-pct" id="tc-pct-${t}">—</div>
+    `;
+    grid.appendChild(card);
+  });
+  updateAllTrackers();
+}
+
+function updateAllTrackers() {
+  TOPICS.forEach(t => {
+    const s   = topicStats[t];
+    const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+    document.getElementById('tc-correct-' + t).textContent = s.correct;
+    document.getElementById('tc-total-'   + t).textContent = '/ ' + s.total;
+    document.getElementById('tc-bar-'     + t).style.width = pct + '%';
+    document.getElementById('tc-pct-'     + t).textContent = s.total > 0 ? pct + '% accuracy' : '—';
+    document.getElementById('tracker-'    + t).classList.toggle('active-topic', currentTopic === t);
+  });
+}
+
+function recordTopicStats(topic, correct, total) {
+  topicStats[topic].correct += correct;
+  topicStats[topic].total   += total;
+  updateAllTrackers();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MODE SWITCHER
+// ═══════════════════════════════════════════════════════════
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.mode === mode)
+  );
+  const isQuiz = mode === 'quiz';
+  document.getElementById('selectArea').classList.toggle('hidden', isQuiz);
+  document.getElementById('quizArea').classList.toggle('active', isQuiz);
+
+  const box = document.getElementById('instructionsBox');
+  if (isQuiz) {
+    box.innerHTML = `<strong>Quiz Me Mode:</strong> For each quantity in the problem, type its <strong>symbol</strong>, <strong>unit</strong>, or <strong>name</strong> when asked. Any accepted spelling or abbreviation counts. Press <strong>Enter</strong> to submit.`;
+  } else {
+    box.innerHTML = `<strong>Select All Mode:</strong> Read the problem and click <strong>every quantity card</strong> that appears in it. Hit <strong>Check Answer</strong> when done.`;
+  }
+  loadProblem();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TOPIC TABS
+// ═══════════════════════════════════════════════════════════
+
+function setupTopicTabs() {
+  document.querySelectorAll('.topic-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTopic = btn.dataset.topic;
+      usedProblems.clear();
+      updateAllTrackers();
+      loadProblem();
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  REFERENCE TABLE
+// ═══════════════════════════════════════════════════════════
+
+function buildRefTable() {
+  const body = document.getElementById('refBody');
+  ALL_QUANTITIES.forEach(q => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${q.name}</td><td class="sym">${q.symbol}</td><td class="unit">${q.unit}</td><td style="color:var(--muted);font-size:0.76rem">${TOPIC_LABELS[q.topic]}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function toggleRef() {
+  document.getElementById('refTable').classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PROBLEM LOADING
+// ═══════════════════════════════════════════════════════════
+
+function getFilteredProblems() {
+  return PROBLEMS.filter(p => currentTopic === 'all' || p.topic === currentTopic);
+}
+
+function loadProblem() {
+  answered    = false;
+  selectedIds = new Set();
+
+  const pool = getFilteredProblems();
+  let unused = [];
+  pool.forEach(p => {
+    const gi = PROBLEMS.indexOf(p);
+    if (!usedProblems.has(gi)) unused.push({ p, gi });
+  });
+  if (unused.length === 0) {
+    usedProblems.clear();
+    pool.forEach(p => unused.push({ p, gi: PROBLEMS.indexOf(p) }));
+  }
+
+  const pick = unused[Math.floor(Math.random() * unused.length)];
+  currentProblem = pick.p;
+  usedProblems.add(pick.gi);
+
+  document.getElementById('problemTopic').textContent = TOPIC_LABELS[currentProblem.topic];
+  document.getElementById('problemDiff').textContent  = currentProblem.difficulty;
+  document.getElementById('problemText').textContent  = currentProblem.text;
+  document.getElementById('feedbackPanel').classList.remove('show');
+
+  const pct = Math.min((usedProblems.size / PROBLEMS.length) * 100, 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  if (currentMode === 'select') loadSelectMode();
+  else                          loadQuizMode();
+}
+
+function getRelatedTopics(problem) {
+  const s = new Set(problem.answer.map(id => {
+    const q = ALL_QUANTITIES.find(q => q.id === id);
+    return q ? q.topic : null;
+  }).filter(Boolean));
+  return [...s];
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SELECT-ALL MODE
+// ═══════════════════════════════════════════════════════════
+
+function loadSelectMode() {
+  document.getElementById('checkBtn').disabled = false;
+  const topics  = getRelatedTopics(currentProblem);
+  const qtyPool = ALL_QUANTITIES.filter(q => topics.includes(q.topic));
+  renderQuantityCards(qtyPool);
+}
+
+function renderQuantityCards(quantities) {
+  const grid = document.getElementById('quantitiesGrid');
+  grid.innerHTML = '';
+  quantities.forEach(q => {
+    const div = document.createElement('div');
+    div.className = 'qty-item';
+    div.dataset.id = q.id;
+    div.innerHTML = `
+      <div class="qty-name">${q.name}</div>
+      <div class="qty-details">
+        <span><span class="label">Symbol</span><span class="value sym">${q.symbol}</span></span>
+        <span><span class="label">Unit</span><span class="value unit">${q.unit}</span></span>
+      </div>
+      <span class="qty-status" id="status-${q.id}"></span>
+    `;
+    div.addEventListener('click', () => toggleSelect(q.id, div));
+    grid.appendChild(div);
+  });
+}
+
+function toggleSelect(id, el) {
+  if (answered) return;
+  if (selectedIds.has(id)) { selectedIds.delete(id); el.classList.remove('selected'); }
+  else                     { selectedIds.add(id);    el.classList.add('selected'); }
+}
+
+function clearSelections() {
+  if (answered) return;
+  selectedIds.clear();
+  document.querySelectorAll('.qty-item').forEach(el => {
+    el.classList.remove('selected','correct','wrong','missed');
+    const s = document.getElementById('status-' + el.dataset.id);
+    if (s) s.textContent = '';
+  });
+}
+
+function checkAnswer() {
+  if (answered) return;
+  if (selectedIds.size === 0) {
+    showFeedback('fail','⚠️ Nothing selected','Please select at least one quantity before checking.');
+    return;
+  }
+
+  answered = true;
+  document.getElementById('checkBtn').disabled = true;
+
+  const correct = new Set(currentProblem.answer);
+  let correctCount = 0, wrongCount = 0, missedCount = 0;
+
+  document.querySelectorAll('.qty-item').forEach(el => {
+    const id  = el.dataset.id;
+    const sel = document.getElementById('status-' + id);
+    const isSel = selectedIds.has(id);
+    const isOk  = correct.has(id);
+    el.classList.remove('selected');
+    if      (isSel && isOk)  { el.classList.add('correct'); sel.textContent = '✓'; correctCount++; }
+    else if (isSel && !isOk) { el.classList.add('wrong');   sel.textContent = '✗'; wrongCount++; }
+    else if (!isSel && isOk) { el.classList.add('missed');  sel.textContent = '!'; missedCount++; }
+  });
+
+  const total = correct.size;
+  const pts   = Math.max(0, correctCount - wrongCount);
+  score += pts; problemCount++;
+  if (pts === total && wrongCount === 0) streak++; else streak = 0;
+
+  document.getElementById('scoreVal').textContent     = score;
+  document.getElementById('streakVal').textContent    = streak;
+  document.getElementById('problemCount').textContent = problemCount;
+
+  recordTopicStats(currentProblem.topic, correctCount, total);
+
+  const missedNames = currentProblem.answer.filter(id => !selectedIds.has(id))
+    .map(id => { const q = ALL_QUANTITIES.find(q=>q.id===id); return q ? `${q.name} (${q.symbol}, ${q.unit})` : id; });
+  const wrongNames  = [...selectedIds].filter(id => !correct.has(id))
+    .map(id => { const q = ALL_QUANTITIES.find(q=>q.id===id); return q ? q.name : id; });
+
+  let fbClass, fbTitle, fbBody;
+  if (correctCount === total && wrongCount === 0) {
+    fbClass = 'success'; fbTitle = '🎉 Perfect! All quantities identified correctly.';
+    fbBody  = `You found all ${total} quantities. Keep it up!`;
+  } else if (wrongCount === 0) {
+    fbClass = 'partial'; fbTitle = '✅ Good — but you missed some!';
+    fbBody  = `<strong>Missed:</strong> ${missedNames.join(', ')}`;
+  } else {
+    fbClass = 'partial'; fbTitle = '📝 Review needed';
+    let parts = [];
+    if (missedCount) parts.push(`<strong>Missed:</strong> ${missedNames.join(', ')}`);
+    if (wrongCount)  parts.push(`<strong>Wrong picks:</strong> ${wrongNames.join(', ')}`);
+    fbBody = parts.join('<br>');
+  }
+  showFeedback(fbClass, fbTitle, fbBody);
+}
+
+function showFeedback(cls, title, body) {
+  const panel  = document.getElementById('feedbackPanel');
+  document.getElementById('feedbackHeader').className   = 'feedback-header ' + cls;
+  document.getElementById('feedbackHeader').textContent = title;
+  document.getElementById('feedbackBody').innerHTML     = body;
+  panel.classList.add('show');
+}
+
+function nextProblem() { loadProblem(); }
+
+// ═══════════════════════════════════════════════════════════
+//  QUIZ MODE
+// ═══════════════════════════════════════════════════════════
+
+const ASPECTS = ['symbol', 'unit', 'name'];
+
+function loadQuizMode() {
+  quizQueue = [...currentProblem.answer].map(id => ({
+    id,
+    aspect: ASPECTS[Math.floor(Math.random() * ASPECTS.length)]
+  }));
+  quizIndex    = 0;
+  quizScore    = 0;
+  quizAnswered = false;
+
+  document.getElementById('quizSummary').classList.remove('show');
+  document.getElementById('quizPrompt').style.display = 'block';
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  if (quizIndex >= quizQueue.length) { showQuizSummary(); return; }
+
+  quizAnswered = false;
+  const { id, aspect } = quizQueue[quizIndex];
+  const q = ALL_QUANTITIES.find(q => q.id === id);
+
+  document.getElementById('quizProgressLabel').textContent =
+    `Question ${quizIndex + 1} of ${quizQueue.length}`;
+
+  let questionHTML = '', hintText = '';
+  if (aspect === 'symbol') {
+    questionHTML = `What is the <span class="qty-highlight">symbol</span> for <strong>${q.name}</strong>?`;
+    hintText     = 'Hint: Write the letter or abbreviation used in equations.';
+  } else if (aspect === 'unit') {
+    questionHTML = `What is the <span class="qty-highlight">SI unit</span> for <strong>${q.name}</strong>?`;
+    hintText     = 'Hint: Write the full unit name or its abbreviation (e.g. metres or m).';
+  } else {
+    questionHTML = `A quantity has symbol <span class="qty-highlight">${q.symbol}</span> and is measured in <span class="qty-highlight">${q.unit}</span>. What quantity is this?`;
+    hintText     = 'Hint: Type the full quantity name.';
+  }
+
+  document.getElementById('quizQuestion').innerHTML  = questionHTML;
+  document.getElementById('quizHint').textContent    = hintText;
+  document.getElementById('quizResultInline').textContent = '';
+  document.getElementById('quizResultInline').className   = 'quiz-result-inline';
+  document.getElementById('quizNextBtn').classList.remove('show');
+  document.getElementById('quizSubmitBtn').disabled = false;
+
+  const input = document.getElementById('quizInput');
+  input.value     = '';
+  input.className = 'quiz-input';
+  input.disabled  = false;
+  input.focus();
+}
+
+// Build accepted answers for each aspect
+function getAccepted(id, aspect) {
+  const q = ALL_QUANTITIES.find(q => q.id === id);
+  if (!q) return [];
+
+  if (aspect === 'symbol') {
+    // Split on "or" and whitespace, dedupe
+    const raw = q.symbol.split(/\s+or\s+/i).map(s => s.trim());
+    return [...new Set(raw.map(s => s.toLowerCase()))];
+  }
+
+  if (aspect === 'unit') {
+    const uMap = {
+      'm':     ['m','metre','meter','metres','meters'],
+      'm/s':   ['m/s','metres per second','meters per second','ms-1','m s-1'],
+      'm/s²':  ['m/s2','m/s²','metres per second squared','meters per second squared','ms-2','m s-2'],
+      's':     ['s','second','seconds'],
+      'kg':    ['kg','kilogram','kilograms'],
+      'n':     ['n','newton','newtons'],
+      'j':     ['j','joule','joules'],
+      'w':     ['w','watt','watts'],
+      'n/m':   ['n/m','newtons per metre','newtons per meter','nm-1'],
+    };
+    const key = q.unit.toLowerCase();
+    return uMap[key] || [key];
+  }
+
+  // name
+  const base = q.name.toLowerCase();
+  const extras = [base];
+  if (id === 'vi')      extras.push('initial velocity','v0','vi');
+  if (id === 'vf')      extras.push('final velocity','vf');
+  if (id === 'acc')     extras.push('acceleration','accel');
+  if (id === 'disp')    extras.push('displacement');
+  if (id === 'dist')    extras.push('distance');
+  if (id === 'gravity') extras.push('gravitational acceleration','g','gravity');
+  if (id === 'ke')      extras.push('kinetic energy','ke','ek');
+  if (id === 'pe')      extras.push('gravitational potential energy','gravitational pe','gpe','pe','ep');
+  if (id === 'epe')     extras.push('elastic potential energy','epe','spring pe');
+  if (id === 'acp')     extras.push('centripetal acceleration','centripetal accel','ac','acp');
+  if (id === 'fcp')     extras.push('centripetal force','fc','fcp');
+  if (id === 'vtan')    extras.push('tangential speed','tangential velocity');
+  if (id === 'normal')  extras.push('normal force','fn','normal');
+  if (id === 'friction')extras.push('friction','frictional force','ff');
+  if (id === 'spring_k')extras.push('spring constant','k');
+  if (id === 'spring_x')extras.push('spring compression','spring extension','x','compression');
+  if (id === 'work')    extras.push('work done');
+  if (id === 'weight')  extras.push('fg','weight force');
+  return extras;
+}
+
+function norm(str) {
+  return str.toLowerCase()
+    .replace(/[²]/g,'2')
+    .replace(/[₀ᵢ]/g,'')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+
+function submitQuizAnswer() {
+  if (quizAnswered) return;
+  const raw = document.getElementById('quizInput').value.trim();
+  if (!raw) return;
+
+  const { id, aspect } = quizQueue[quizIndex];
+  const accepted  = getAccepted(id, aspect).map(norm);
+  const userInput = norm(raw);
+  const isCorrect = accepted.some(a => a === userInput || a.includes(userInput) || userInput.includes(a));
+
+  quizAnswered = true;
+  const input    = document.getElementById('quizInput');
+  const resultEl = document.getElementById('quizResultInline');
+  const q        = ALL_QUANTITIES.find(q => q.id === id);
+
+  if (isCorrect) {
+    input.classList.add('correct-input');
+    resultEl.className   = 'quiz-result-inline ok';
+    resultEl.textContent = '✓ Correct!';
+    quizScore++;
+    score++;
+    streak++;
+    recordTopicStats(currentProblem.topic, 1, 1);
+  } else {
+    input.classList.add('wrong-input');
+    const display = aspect === 'symbol' ? q.symbol : aspect === 'unit' ? q.unit : q.name;
+    resultEl.className   = 'quiz-result-inline err';
+    resultEl.textContent = `✗ Not quite. Answer: ${display}`;
+    streak = 0;
+    recordTopicStats(currentProblem.topic, 0, 1);
+  }
+
+  document.getElementById('scoreVal').textContent  = score;
+  document.getElementById('streakVal').textContent = streak;
+  document.getElementById('quizSubmitBtn').disabled = true;
+  input.disabled = true;
+
+  const nxt = document.getElementById('quizNextBtn');
+  nxt.textContent = quizIndex + 1 < quizQueue.length ? 'Next Question →' : 'See Results →';
+  nxt.classList.add('show');
+}
+
+function nextQuizQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQueue.length) showQuizSummary();
+  else renderQuizQuestion();
+}
+
+function showQuizSummary() {
+  problemCount++;
+  document.getElementById('problemCount').textContent = problemCount;
+  document.getElementById('quizPrompt').style.display = 'none';
+
+  const total = quizQueue.length;
+  const pct   = total > 0 ? Math.round((quizScore / total) * 100) : 0;
+  let title   = pct === 100 ? '🎉 Perfect score!' : pct >= 70 ? '👍 Good job!' : pct >= 40 ? '📝 Keep practising!' : '💪 Review and try again!';
+
+  document.getElementById('quizSummaryTitle').textContent = title;
+  document.getElementById('quizSummaryScore').textContent = `${quizScore} / ${total}`;
+  document.getElementById('quizSummarySub').textContent   = `${pct}% — ${currentProblem.difficulty}`;
+  document.getElementById('quizSummary').classList.add('show');
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (currentMode !== 'quiz') return;
+  if (!quizAnswered) submitQuizAnswer();
+  else if (document.getElementById('quizNextBtn').classList.contains('show')) nextQuizQuestion();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
